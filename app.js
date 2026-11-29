@@ -20,7 +20,7 @@ let uiTheme = localStorage.getItem('poultrymed-theme') || 'dark';
 let desktopSite = localStorage.getItem('poultrymed-desktop') === 'true';
 let unsubs = [], authMode = 'login', activePage = 'dashboard', searchText = '', toastTimer = null, chartRange = 30, inventoryFilter = 'all';
 const businessCategories = { poultry_stock:'Poultry Stock', poultry_medicine:'Poultry Medicine', clinic:'Clinic', pharmacy:'Pharmacy' };
-function applyUiPreferences(){ document.documentElement.dataset.theme=uiTheme; document.body.classList.toggle('desktop-site',desktopSite); const theme=$('themeToggle'),desk=$('desktopToggle'); if(theme){theme.textContent=uiTheme==='dark'?'☼':'☾';theme.title=uiTheme==='dark'?'Switch to light theme':'Switch to dark theme';} if(desk){desk.classList.toggle('active',desktopSite);desk.title=desktopSite?'Switch to mobile layout':'Switch to desktop site layout';} }
+function applyUiPreferences(){ document.documentElement.dataset.theme=uiTheme; document.body.classList.toggle('desktop-site',desktopSite); const theme=$('themeToggle'),desk=$('desktopToggle'); if(theme){theme.textContent=uiTheme==='dark'?'☼':'☾';theme.title=uiTheme==='dark'?'Switch to light theme':'Switch to dark theme';} if(desk){desk.classList.toggle('active',desktopSite);desk.title=desktopSite?'Switch to mobile layout':'Switch to desktop site layout';desk.textContent=desktopSite?'Switch to Mobile Site':'Desktop Site';} if(theme){theme.textContent=uiTheme==='dark'?'Light Theme':'Dark Theme';} }
 const rangeLabels = {7:'1W',30:'1M',90:'3M',180:'6M',365:'1Y'};
 const data = { products: [], sales: [], purchases: [], customers: [], suppliers: [], expenses: [], deliveries: [], returns: [], ledger: [], batches: [], stockMovements: [], auditLogs: [], patients: [], appointments: [], prescriptions: [], branches: [], members: [], journal: [] };
 const pageNames = { dashboard: 'Dashboard', inventory: 'Medicine Stock', sales: 'Sales & POS', purchases: 'Purchases', ledger: 'Ledger', customers: 'Customers & Khata', suppliers: 'Suppliers', expenses: 'Expenses', deliveries: 'Deliveries', returns: 'Returns', reports: 'Reports', settings: 'Settings' };
@@ -1353,6 +1353,9 @@ if($('switchMode')) {
   });
 }
 if($('forgotBtn')) $('forgotBtn').addEventListener('click',resetPassword);
+if($('androidMenuBtn')) $('androidMenuBtn').addEventListener('click',event=>{event.stopPropagation();$('androidOverflowMenu')?.classList.toggle('hidden');});
+document.addEventListener('click',event=>{if(!event.target.closest('.android-overflow-wrap')) $('androidOverflowMenu')?.classList.add('hidden');});
+['themeToggle','desktopToggle','alertsBtn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=> $('androidOverflowMenu')?.classList.add('hidden'));});
 if($('themeToggle')) $('themeToggle').addEventListener('click',()=>{uiTheme=uiTheme==='dark'?'light':'dark';localStorage.setItem('poultrymed-theme',uiTheme);applyUiPreferences();});
 if($('desktopToggle')) $('desktopToggle').addEventListener('click',()=>{desktopSite=!desktopSite;localStorage.setItem('poultrymed-desktop',String(desktopSite));applyUiPreferences();});
 applyUiPreferences();

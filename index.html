@@ -110,25 +110,7 @@
   <!-- Main application -->
   <div id="appView" class="app-view hidden">
     <aside id="sidebar" class="sidebar">
-      <div class="brand sidebar-brand">
-        <span class="brand-logo">PM</span>
-        <span>PoultryMed Business Suite
-          <small>BUSINESS MANAGEMENT</small>
-        </span>
-        <button id="closeMenu" class="icon-btn close-menu"
-          aria-label="Close menu">×</button>
-      </div>
-
-      <div class="workspace-card">
-        <div class="workspace-symbol">⌂</div>
-        <div class="workspace-info">
-          <strong id="sideBusinessName">My Business</strong>
-          <small id="sideBusinessType">Retail business</small>
-        </div>
-        <span class="online-dot"></span>
-      </div>
-
-      <div class="nav-caption">WORKSPACE</div>
+      <div class="nav-caption">WORKSPACE MENU</div>
 
       <nav id="mainNav">
         <button class="nav-link active" data-page="dashboard">
@@ -190,39 +172,27 @@
     <button id="scrim" class="scrim hidden" aria-label="Close menu"></button>
 
     <main class="main-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button id="menuBtn" class="icon-btn menu-btn"
-            aria-label="Open menu">☰</button>
-          <div>
-            <div class="breadcrumbs">
-              Workspace <span>/</span>
-              <b id="breadcrumbTitle">Dashboard</b>
+      <header class="topbar android-topbar">
+        <div class="android-brand-row">
+          <span class="android-logo">PM</span>
+          <div class="android-brand-copy"><strong>PoultryMed</strong><small id="sideBusinessName">My Business</small><span id="sideBusinessType" class="hidden">Poultry Medicine workspace</span></div>
+          <span class="android-connection" title="Connection status"><i></i></span>
+          <div class="android-overflow-wrap">
+            <button id="androidMenuBtn" class="android-overflow" type="button" aria-label="More options">⋮</button>
+            <div id="androidOverflowMenu" class="android-overflow-menu hidden">
+              <button id="desktopToggle" type="button">Desktop Site</button>
+              <button id="themeToggle" type="button">Light Theme</button>
+              <button id="alertsBtn" type="button">Stock & expiry alerts</button>
+              <button id="logoutBtn" type="button">Log out</button>
             </div>
-            <h1 id="pageTitle">Dashboard</h1>
           </div>
+          <span id="userAvatar" class="hidden">U</span><span id="userDisplayName" class="hidden">User</span><span id="userEmail" class="hidden">email</span>
+          <span id="breadcrumbTitle" class="hidden">Dashboard</span><h1 id="pageTitle" class="hidden">Dashboard</h1>
         </div>
-
-        <div class="topbar-right">
-          <label class="search-box">
-            <span>⌕</span>
-            <input id="globalSearch" placeholder="Search current records…" />
-          </label>
-
-          <button id="themeToggle" class="icon-btn utility-toggle" type="button" title="Switch theme" aria-label="Switch theme">☼</button>
-          <button id="desktopToggle" class="icon-btn utility-toggle" type="button" title="Desktop site layout" aria-label="Desktop site layout">▣</button>
-          <button id="alertsBtn" class="icon-btn alert-button"
-            title="View stock and expiry alerts">
-            ♧<i id="alertDot" class="hidden"></i>
-          </button>
-
-          <div class="user-chip">
-            <span id="userAvatar">U</span>
-            <div>
-              <b id="userDisplayName">User</b>
-              <small id="userEmail">email</small>
-            </div>
-          </div>
+        <div class="android-search-row global-search-wrap">
+          <span class="android-search-icon">⌕</span>
+          <input id="globalSearch" autocomplete="off" aria-label="Global medicine search" aria-expanded="false" placeholder="Global medicine search…" />
+          <div id="globalSearchResults" class="global-search-results hidden" role="listbox"></div>
         </div>
       </header>
 
