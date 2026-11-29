@@ -6,8 +6,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101c35" />
-  <meta name="description" content="PoultryMed Business Suite — manage poultry stock, medicines, clinic, pharmacy, sales, purchases and business records." />
-  <title>PoultryMed Business Suite</title>
+  <meta name="description" content="Poultry Medicine Manager — manage poultry medicine inventory, sales, purchases, suppliers, customers and business records." />
+  <title>Poultry Medicine Manager</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -15,11 +15,11 @@
 
   <!-- Authentication -->
   <section id="authView" class="auth-view">
-    <div class="auth-story hidden">
+    <div class="auth-story">
       <div class="brand">
         <span class="brand-logo">PM</span>
-        <span>PoultryMed Business Suite
-          <small>BUSINESS MANAGEMENT</small>
+        <span>Poultry Medicine Manager
+          <small>POULTRY MEDICINE STOCK</small>
         </span>
       </div>
 
@@ -41,8 +41,8 @@
       <form id="authForm" class="auth-card">
         <div class="brand mobile-brand">
           <span class="brand-logo">PM</span>
-          <span>PoultryMed Business Suite
-            <small>BUSINESS MANAGEMENT</small>
+          <span>Poultry Medicine Manager
+            <small>POULTRY MEDICINE STOCK</small>
           </span>
         </div>
 
@@ -59,12 +59,11 @@
           <label>Business name
             <input id="businessName" placeholder="e.g. Poultry Care Medicine Store" />
           </label>
-          <label>Business category
-            <select id="businessType" required>
-              <option value="poultry_stock">Poultry Stock</option>
-              <option value="poultry_medicine" selected>Poultry Medicine</option>
-              <option value="clinic">Clinic</option>
-              <option value="pharmacy">Pharmacy</option>
+          <label>Business type
+            <select id="businessType">
+              <option value="general">Poultry medicine store</option>
+              <option value="medical">Poultry medicine distributor</option>
+              <option value="wholesale">Poultry wholesale / distribution</option>
             </select>
           </label>
         </div>
@@ -110,7 +109,25 @@
   <!-- Main application -->
   <div id="appView" class="app-view hidden">
     <aside id="sidebar" class="sidebar">
-      <div class="nav-caption">WORKSPACE MENU</div>
+      <div class="brand sidebar-brand">
+        <span class="brand-logo">PM</span>
+        <span>Poultry Medicine Manager
+          <small>MEDICINE MANAGER</small>
+        </span>
+        <button id="closeMenu" class="icon-btn close-menu"
+          aria-label="Close menu">×</button>
+      </div>
+
+      <div class="workspace-card">
+        <div class="workspace-symbol">⌂</div>
+        <div class="workspace-info">
+          <strong id="sideBusinessName">My Business</strong>
+          <small id="sideBusinessType">Retail business</small>
+        </div>
+        <span class="online-dot"></span>
+      </div>
+
+      <div class="nav-caption">WORKSPACE</div>
 
       <nav id="mainNav">
         <button class="nav-link active" data-page="dashboard">
@@ -147,9 +164,6 @@
         <button class="nav-link" data-page="reports">
           <span>▥</span>Reports
         </button>
-        <button class="nav-link" data-page="copilot">
-          <span>✦</span>AI Business Copilot
-        </button>
         <button class="nav-link" data-page="settings">
           <span>⚙</span>Settings
         </button>
@@ -172,37 +186,49 @@
     <button id="scrim" class="scrim hidden" aria-label="Close menu"></button>
 
     <main class="main-area">
-      <header class="topbar android-topbar">
-        <div class="android-brand-row">
-          <span class="android-logo">PM</span>
-          <div class="android-brand-copy"><strong>PoultryMed</strong><small id="sideBusinessName">My Business</small><span id="sideBusinessType" class="hidden">Poultry Medicine workspace</span></div>
-          <span class="android-connection" title="Connection status"><i></i></span>
-          <div class="android-overflow-wrap">
-            <button id="androidMenuBtn" class="android-overflow" type="button" aria-label="More options">⋮</button>
-            <div id="androidOverflowMenu" class="android-overflow-menu hidden">
-              <button id="desktopToggle" type="button">Desktop Site</button>
-              <button id="themeToggle" type="button">Light Theme</button>
-              <button id="alertsBtn" type="button">Stock & expiry alerts</button>
-              <button id="logoutBtn" type="button">Log out</button>
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuBtn" class="icon-btn menu-btn"
+            aria-label="Open menu">☰</button>
+          <div>
+            <div class="breadcrumbs">
+              Workspace <span>/</span>
+              <b id="breadcrumbTitle">Dashboard</b>
+            </div>
+            <h1 id="pageTitle">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search-wrap">
+            <label class="search-box" for="globalSearch">
+              <span>⌕</span>
+              <input id="globalSearch" type="search" autocomplete="off" placeholder="Search medicines…" aria-label="Search medicines" aria-controls="globalSearchResults" aria-expanded="false" />
+            </label>
+            <div id="globalSearchResults" class="global-search-results hidden" role="listbox" aria-label="Medicine search results"></div>
+          </div>
+
+          <button id="alertsBtn" class="icon-btn alert-button"
+            title="View stock and expiry alerts">
+            ♧<i id="alertDot" class="hidden"></i>
+          </button>
+
+          <div class="user-chip">
+            <span id="userAvatar">U</span>
+            <div>
+              <b id="userDisplayName">User</b>
+              <small id="userEmail">email</small>
             </div>
           </div>
-          <span id="userAvatar" class="hidden">U</span><span id="userDisplayName" class="hidden">User</span><span id="userEmail" class="hidden">email</span>
-          <span id="breadcrumbTitle" class="hidden">Dashboard</span><h1 id="pageTitle" class="hidden">Dashboard</h1>
-        </div>
-        <div class="android-search-row global-search-wrap">
-          <span class="android-search-icon">⌕</span>
-          <input id="globalSearch" autocomplete="off" aria-label="Global medicine search" aria-expanded="false" placeholder="Global medicine search…" />
-          <div id="globalSearchResults" class="global-search-results hidden" role="listbox"></div>
         </div>
       </header>
 
       <section id="alertStrip" class="alert-strip hidden"></section>
 
       <div id="pageContent" class="page-content"></div>
-      <nav id="mobileNav" class="mobile-nav" aria-label="Primary navigation"></nav>
 
       <footer class="app-footer">
-        <span>© <span id="yearNow"></span> PoultryMed Business Suite</span>
+        <span>© <span id="yearNow"></span> Poultry Medicine Manager</span>
         <span>Business clarity, every day.</span>
         <span id="syncStatus">Connected workspace</span>
       </footer>

@@ -15,14 +15,10 @@ const FIREBASE_CONFIG = {
 };
 
 const configReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes('PASTE_') && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.projectId !== 'YOUR_PROJECT_ID' && FIREBASE_CONFIG.appId && !FIREBASE_CONFIG.appId.includes('PASTE_');
-let auth = null, db = null, currentUser = null, tenantUid = null, business = { name: 'PoultryMed Business Suite', type: 'poultry_medicine', businessCategory: 'Poultry Medicine', currency: 'PKR', timezone: 'Asia/Karachi' };
-let uiTheme = localStorage.getItem('poultrymed-theme') || 'dark';
-let desktopSite = localStorage.getItem('poultrymed-desktop') === 'true';
+let auth = null, db = null, currentUser = null, tenantUid = null, business = { name: 'Poultry Medicine Manager', type: 'general', currency: 'PKR', timezone: 'Asia/Karachi' };
 let unsubs = [], authMode = 'login', activePage = 'dashboard', searchText = '', toastTimer = null, chartRange = 30, inventoryFilter = 'all';
-const businessCategories = { poultry_stock:'Poultry Stock', poultry_medicine:'Poultry Medicine', clinic:'Clinic', pharmacy:'Pharmacy' };
-function applyUiPreferences(){ document.documentElement.dataset.theme=uiTheme; document.body.classList.toggle('desktop-site',desktopSite); const theme=$('themeToggle'),desk=$('desktopToggle'); if(theme){theme.textContent=uiTheme==='dark'?'☼':'☾';theme.title=uiTheme==='dark'?'Switch to light theme':'Switch to dark theme';} if(desk){desk.classList.toggle('active',desktopSite);desk.title=desktopSite?'Switch to mobile layout':'Switch to desktop site layout';desk.textContent=desktopSite?'Switch to Mobile Site':'Desktop Site';} if(theme){theme.textContent=uiTheme==='dark'?'Light Theme':'Dark Theme';} }
 const rangeLabels = {7:'1W',30:'1M',90:'3M',180:'6M',365:'1Y'};
-const data = { products: [], sales: [], purchases: [], customers: [], suppliers: [], expenses: [], deliveries: [], returns: [], ledger: [], batches: [], stockMovements: [], auditLogs: [], patients: [], appointments: [], prescriptions: [], branches: [], members: [], journal: [] };
+const data = { products: [], sales: [], purchases: [], customers: [], suppliers: [], expenses: [], deliveries: [], returns: [], ledger: [], batches: [], stockMovements: [], auditLogs: [] };
 const pageNames = { dashboard: 'Dashboard', inventory: 'Medicine Stock', sales: 'Sales & POS', purchases: 'Purchases', ledger: 'Ledger', customers: 'Customers & Khata', suppliers: 'Suppliers', expenses: 'Expenses', deliveries: 'Deliveries', returns: 'Returns', reports: 'Reports', settings: 'Settings' };
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -70,9 +66,7 @@ function requireConfig() { if (!configReady || !auth || !db) throw new Error('Fi
 async function ensureBusiness(user, proposed = {}) {
   requireConfig(); const ref = doc(db, 'users', user.uid); const snap = await getDoc(ref);
   if (!snap.exists()) {
-    const category = proposed.businessCategory || businessCategories[proposed.type] || 'Poultry Medicine';
-    const type = proposed.type || Object.keys(businessCategories).find(k=>businessCategories[k]===category) || 'poultry_medicine';
-    const profile = { name: proposed.name || (user.displayName ? `${user.displayName}'s Business` : 'PoultryMed Business Suite'), ownerName: proposed.ownerName || user.displayName || '', type, businessCategory: category, currency: 'PKR', timezone: 'Asia/Karachi', ownerUid: user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    const profile = { name: proposed.name || (user.displayName ? `${user.displayName}'s Business` : 'Poultry Medicine Manager'), type: proposed.type || 'general', currency: 'PKR', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi', ownerUid: user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
     await setDoc(ref, profile);
   }
 }
@@ -82,29 +76,9 @@ async function loadBusiness() {
   updateBusinessChrome();
 }
 function updateBusinessChrome() {
-  $('sideBusinessName').textContent = business.name || 'PoultryMed';
-  const category=business.businessCategory || businessCategories[business.type] || 'Poultry Medicine';
-  $('sideBusinessType').textContent = category + ' workspace';
-  document.body.dataset.businessCategory = String(category).toLowerCase().replace(/\s+/g,'-');
-  applyUiPreferences(); renderAndroidNavigation();
+  $('sideBusinessName').textContent = business.name || 'Poultry Medicine Manager';
+  $('sideBusinessType').textContent = ({ general:'Retail business', medical:'Medical store', wholesale:'Wholesale business' })[business.type] || 'Business workspace';
 }
-const androidModules = {
- 'clinic':[['Dashboard','dashboard'],['Patients','patients'],['Appointments','appointments'],['Prescriptions','prescriptions'],['Inventory','inventory'],['Sales & POS','sales'],['Customers & Khata','customers'],['Suppliers','suppliers'],['Expenses','expenses'],['Reports','reports'],['Accounting','accounting'],['Settings','settings'],['Backup & Sync','backup']],
- 'pharmacy':[['Dashboard','dashboard'],['Inventory','inventory'],['Sales & POS','sales'],['Purchases','purchases'],['Customers & Khata','customers'],['Suppliers','suppliers'],['Returns','returns'],['Expenses','expenses'],['Accounting','accounting'],['Reports','reports'],['Branches & Transfers','branches'],['Staff & Permissions','team'],['Backup & Sync','backup'],['Settings','settings']],
- 'poultry stock':[['Dashboard','dashboard'],['Inventory','inventory'],['Sales & POS','sales'],['Purchases','purchases'],['Customers & Khata','customers'],['Suppliers','suppliers'],['Deliveries','deliveries'],['Returns','returns'],['Expenses','expenses'],['Branches & Transfers','branches'],['Reports','reports'],['Accounting','accounting'],['Settings','settings'],['Backup & Sync','backup']],
- 'poultry medicine':[['Dashboard','dashboard'],['Inventory','inventory'],['Sales & POS','sales'],['Purchases','purchases'],['Customers & Khata','customers'],['Suppliers','suppliers'],['Expenses','expenses'],['Deliveries','deliveries'],['Returns','returns'],['Branches & Transfers','branches'],['Staff & Permissions','team'],['Accounting','accounting'],['Reports','reports'],['Backup & Sync','backup'],['Settings','settings']]
-};
-const navGlyph={'Dashboard':'⌂','Inventory':'▤','Sales & POS':'＋','Purchases':'⇩','Customers & Khata':'♙','Suppliers':'♧','Expenses':'₹','Deliveries':'⇢','Returns':'↶','Branches & Transfers':'⌂','Staff & Permissions':'♟','Accounting':'∑','Reports':'▥','Backup & Sync':'☁','Settings':'⚙','Patients':'♙','Appointments':'◷','Prescriptions':'✚'};
-const navKey={'Branches & Transfers':'branches','Staff & Permissions':'team','Accounting':'accounting','Backup & Sync':'backup','Patients':'patients','Appointments':'appointments','Prescriptions':'prescriptions'};
-function renderAndroidNavigation(){
- const category=(business.businessCategory||businessCategories[business.type]||'Poultry Medicine').toLowerCase();
- const entries=androidModules[category]||androidModules['poultry medicine'];
- const nav=$('mainNav'); if(nav) nav.innerHTML=entries.map(([label,key])=>`<button class="nav-link ${activePage===key?'active':''}" data-page="${key}"><span>${navGlyph[label]||'•'}</span>${label}${key==='inventory'?'<i id="lowStockBadge" class="nav-badge hidden">0</i>':''}</button>`).join('');
- const mobile=$('mobileNav'); if(mobile){const quick=[['Dashboard','dashboard'],['Inventory','inventory'],['Sales & POS','sales'],['Customers & Khata','customers']];mobile.innerHTML=quick.map(([label,key])=>`<button class="nav-link ${activePage===key?'active':''}" data-page="${key}"><span>${navGlyph[label]}</span>${label==='Sales & POS'?'Sales':label==='Customers & Khata'?'Khata':label}</button>`).join('');}
- Object.entries(navKey).forEach(([label,key])=>{pageNames[key]=label;});
- pageNames.inventory='Inventory';pageNames.sales='Sales & POS';pageNames.patients='Patients';pageNames.appointments='Appointments';pageNames.prescriptions='Prescriptions';pageNames.backup='Backup & Sync';
-}
-
 function stopWatchers() { unsubs.forEach(fn => fn()); unsubs = []; }
 function normalizeLegacyRecord(name, raw, id) {
   const x = { id, ...raw };
@@ -115,7 +89,7 @@ function normalizeLegacyRecord(name, raw, id) {
     x.salePrice = x.salePrice ?? x.defaultSalePrice ?? x.sellingPrice ?? 0;
     x.medicineType = x.medicineType || x.typeOfMedicine || x.category || 'Other';
     x.unit = x.unit || x.stockUnit || 'piece';
-    x.reorderLevel = x.reorderLevel ?? x.minStock ?? x.lowStockThreshold ?? 5; x.minStock = x.minStock ?? x.reorderLevel;
+    x.reorderLevel = x.reorderLevel ?? x.lowStockThreshold ?? 5;
     x.expiryDate = x.expiryDate || x.expiry || '';
     x.batch = x.batch || x.batchNo || x.batchNumber || '';
   }
@@ -171,7 +145,7 @@ function updateAlertChrome() {
   $('alertStrip').classList.toggle('hidden', !alerts.length);
 }
 function navigate(page) {
-  activePage = page; renderAndroidNavigation();
+  activePage = page;
   document.querySelectorAll('.nav-link[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   $('pageTitle').textContent = pageNames[page] || 'Dashboard';
   $('breadcrumbTitle').textContent = pageNames[page] || 'Dashboard';
@@ -255,22 +229,16 @@ function tradingChart() {
   return `<section class="trade-panel"><div class="trade-head"><div><div class="trade-kicker"><i></i> BUSINESS MARKET VIEW</div><h3>Sales performance</h3><p>Actual recorded revenue · ${chartRange===7?'last 7 days':chartRange===30?'last 30 days':chartRange===90?'last 90 days':chartRange===180?'last 6 months':'last 12 months'}</p></div><div class="trade-total"><small>PERIOD REVENUE</small><strong>${esc(money(total))}</strong><span class="${change===null?'trade-neutral':change>=0?'trade-up':'trade-down'}">${change===null?'No comparison yet':`${change>=0?'↑':'↓'} ${Math.abs(change).toFixed(1)}% vs previous period`}</span></div></div><div class="trade-controls">${Object.entries(rangeLabels).map(([d,label])=>`<button class="trade-range ${chartRange===Number(d)?'active':''}" data-chart-range="${d}">${label}</button>`).join('')}<span class="trade-legend"><i></i> Sales revenue</span></div><div class="trade-svg-wrap"><svg class="trade-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Recorded sales revenue line chart" preserveAspectRatio="none"><defs><linearGradient id="tradeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#278bff" stop-opacity=".28"/><stop offset="100%" stop-color="#278bff" stop-opacity="0"/></linearGradient><filter id="tradeGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${grid}<path d="${area}" fill="url(#tradeFill)"/><path d="${line}" fill="none" stroke="#278bff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#tradeGlow)"/>${dots}${labels}</svg>${activeCount===0?'<div class="trade-empty">No sales recorded in this period yet. Add a sale to start building your live chart.</div>':''}</div><div class="trade-foot"><span><i class="trade-live-dot"></i> Synced to your workspace</span><span>${activeCount} days with sales</span><span>Currency: ${esc(business.currency||'PKR')}</span></div></section>`;
 }
 function renderDashboard() {
-  const category=business.businessCategory||businessCategories[business.type]||'Poultry Medicine';
-  const low=data.products.filter(p=>num(p.stock)<=num(p.reorderLevel));
-  const days=p=>p.expiryDate?Math.ceil((new Date(`${p.expiryDate}T23:59:59`).getTime()-Date.now())/86400000):null;
-  const expired=data.products.filter(p=>days(p)!==null&&days(p)<0);
-  const soon=data.products.filter(p=>days(p)!==null&&days(p)>=0&&days(p)<=30);
-  const stockUnits=data.products.reduce((n,p)=>n+num(p.stock),0);
-  const stockValue=data.products.reduce((n,p)=>n+num(p.stock)*num(p.costPrice),0);
-  const revenue=sum(data.sales,'total'),profit=sum(data.sales,'profit'),purchaseValue=sum(data.purchases,'total');
-  const cards=[['Stock items',data.products.length,'Medicine catalogue','inventory'],['Stock units',stockUnits,'Available quantity','inventory'],['Sales',data.sales.length,'Invoices recorded','sales'],['Revenue',money(revenue),'All saved sales','reports'],['Low stock',low.length,'Reorder attention','low'],['Expired',expired.length,'Do not sell','expired'],['Expiry soon',soon.length,'Next 30 days','soon'],['Gross profit',money(profit),'Recorded sales','reports'],['Stock value',money(stockValue),'At purchase cost','inventory'],['Purchases',money(purchaseValue),'Total received','purchases']];
-  const recent=[...data.sales].sort((a,b)=>dateOf(b).localeCompare(dateOf(a))).slice(0,5).map(s=>tr([`<b>${esc(s.invoiceNo||'Sale')}</b>`,esc(s.customerName||'Walk-in'),esc(dateOf(s)),money(s.total)]));
-  const alertRows=[...low.slice(0,3).map(p=>`<button class="alert-row" data-alert-filter="low"><span class="alert-symbol red">!</span><div><b>${esc(p.name)}</b><small>Low stock · ${num(p.stock)} ${esc(p.unit||'units')} left</small></div></button>`),...expired.slice(0,2).map(p=>`<button class="alert-row" data-alert-filter="expired"><span class="alert-symbol red">⌛</span><div><b>${esc(p.name)}</b><small>Expired · ${esc(p.expiryDate)}</small></div></button>`),...soon.slice(0,2).map(p=>`<button class="alert-row" data-alert-filter="soon"><span class="alert-symbol">⌛</span><div><b>${esc(p.name)}</b><small>Expiry soon · ${esc(p.expiryDate)}</small></div></button>`)];
-  const metricCards=cards.map(([label,value,hint,action],i)=>`<article class="metric-card metric-clickable" role="button" tabindex="0" data-page-link="${['low','expired','soon'].includes(action)?'inventory':action}" ${['low','expired','soon'].includes(action)?`data-alert-filter="${action}"`:''}><div class="metric-top"><span class="metric-icon">${['▤','▦','▣','↗','!','⌛','◷','◈','▥','⇩'][i]}</span><span class="metric-trend">View details →</span></div><span class="metric-label">${label}</span><strong class="metric-value">${value}</strong><small class="metric-foot">${hint}</small></article>`).join('');
-  return `${pageHead(`${esc(category)} dashboard`,esc(business.name||'My Business'),button('New sale','new-sale','btn btn-primary','＋'))}
-  <div class="metric-grid android-metrics">${metricCards}</div>
-  <div class="dashboard-grid section-gap"><section class="panel"><div class="panel-head"><div><h3>Sales trend</h3><p>Business revenue over time</p></div></div>${tradingChart()}</section><section class="panel"><div class="panel-head"><div><h3>Alerts & attention</h3><p>Stock and expiry checks</p></div><span class="pill ${alertRows.length?'orange':'green'}">${alertRows.length} alerts</span></div><div class="alert-list">${alertRows.length?alertRows.join(''):'<div class="empty-state"><strong>All clear</strong>No low-stock or upcoming expiry alerts.</div>'}</div></section></div>
-  <section class="panel table-panel section-gap"><div class="panel-head"><div><h3>Recent sales</h3><p>Latest recorded invoices</p></div><button class="btn btn-light" data-page-link="sales">View all</button></div>${table(['Invoice','Customer','Date','Total'],recent,'Your latest sales will appear here.')}</section>`;
+  const low = data.products.filter(p=>num(p.stock)<=num(p.reorderLevel));
+  const expiryDays = p => p.expiryDate ? Math.ceil((new Date(`${p.expiryDate}T23:59:59`).getTime()-Date.now())/86400000) : null;
+  const expired = data.products.filter(p=>expiryDays(p)!==null && expiryDays(p)<0);
+  const soon = data.products.filter(p=>expiryDays(p)!==null && expiryDays(p)>=0 && expiryDays(p)<=30);
+  const alerts = [...low.slice(0,4).map(p=>`<button class="alert-row alert-clickable" data-alert-filter="low"><span class="alert-symbol red">!</span><div><b>${esc(p.name)}</b><small>Low stock: ${num(p.stock)} ${esc(p.unit||'units')} remaining.</small></div></button>`),...expired.slice(0,4).map(p=>`<button class="alert-row alert-clickable" data-alert-filter="expired"><span class="alert-symbol red">⌛</span><div><b>${esc(p.name)} — expired</b><small>Expiry: ${esc(p.expiryDate)}.</small></div></button>`),...soon.slice(0,4).map(p=>`<button class="alert-row alert-clickable" data-alert-filter="soon"><span class="alert-symbol">⌛</span><div><b>${esc(p.name)} — expiry soon</b><small>Expiry: ${esc(p.expiryDate)} (${expiryDays(p)} days).</small></div></button>`)];
+  const recent = [...data.sales].slice(0,6).map(s=>tr([`<span class="td-strong">${esc(s.invoiceNo||'Sale')}</span>`,esc(s.customerName||'Walk-in'),esc(dateOf(s)),money(s.total),`<span class="pill ${num(s.paid)>=num(s.total)?'green':'orange'}">${num(s.paid)>=num(s.total)?'Paid':'Due'}</span>`]));
+  return `${pageHead(`Good ${new Date().getHours()<12?'morning':new Date().getHours()<18?'afternoon':'evening'}, ${esc((currentUser?.displayName||'there').split(' ')[0])}`, 'Here is the latest overview of your business.', button('New sale','new-sale','btn btn-primary','＋'))}
+    <div class="metric-grid">${metric('Sales today',money(currentSales().reduce((n,s)=>n+num(s.total),0)),`${currentSales().length} invoices today`,'↗')}${metric('Sales this month',money(salesThisMonth().reduce((n,s)=>n+num(s.total),0)),`${salesThisMonth().length} invoices this month`,'▣','blue')}${metric('Estimated net profit',money(netProfit()),'Sales margin − expenses − returns','◈','purple')}${metric('Stock items',data.products.length,`${low.length} low-stock alerts`,'▤','orange')} ${metric('Expired medicines',expired.length,'Expiry date has passed','⌛','red','expired')} ${metric('Expiry soon',soon.length,'Expiring within 30 days','⌛','orange','soon')} ${metric('Low stock',low.length,'At or below reorder level','!','orange','low')}</div>
+    <div class="dashboard-grid"><div>${tradingChart()}</div><section class="panel"><div class="panel-head"><div><h3>Quick actions</h3><p>Common tasks in one tap</p></div></div><div class="quick-grid"><button class="quick-action" data-action="new-product"><span>＋</span><b>Add stock</b><small>Add medicine to inventory</small></button><button class="quick-action" data-action="new-sale"><span>▣</span><b>Record sale</b><small>Create invoice</small></button><button class="quick-action" data-action="new-purchase"><span>⇩</span><b>Receive stock</b><small>Record purchase</small></button><button class="quick-action" data-action="new-expense"><span>↗</span><b>Add expense</b><small>Track spending</small></button></div></section></div>
+    <div class="dashboard-grid section-gap"><section class="panel table-panel"><div class="panel-head"><div><h3>Recent sales</h3><p>Latest recorded invoices</p></div><button class="btn btn-light" data-page-link="sales">View all →</button></div>${table(['Invoice','Customer','Date','Total','Payment'],recent,'Your latest sales will appear here.')}</section><section class="panel"><div class="panel-head"><div><h3>Attention needed</h3><p>Stock and expiry checks</p></div><span class="pill ${alerts.length?'orange':'green'}">${alerts.length} alerts</span></div><div class="alert-list">${alerts.length?alerts.join(''):'<div class="empty-state"><strong>All clear</strong>No low-stock or upcoming expiry alerts.</div>'}</div></section></div>`;
 }
 function renderInventory() {
   let items = filterItems(data.products,['name','sku','medicineType','category','batch']);
@@ -443,7 +411,7 @@ function renderSettings() {
       <section class="panel settings-card"><div class="panel-head"><div><h3>Business profile</h3><p>Information shown in your workspace</p></div></div>
         <form id="settingsForm" class="form-grid">
           <label class="field full"><span>Business name</span><input name="name" required maxlength="100" value="${esc(business.name||'')}"></label>
-          <label class="field"><span>Business type</span><select name="type"><option value="poultry_stock" ${business.type==='poultry_stock'?'selected':''}>Poultry Stock</option><option value="poultry_medicine" ${(!business.type||business.type==='poultry_medicine'||business.type==='general')?'selected':''}>Poultry Medicine</option><option value="clinic" ${business.type==='clinic'?'selected':''}>Clinic</option><option value="pharmacy" ${business.type==='pharmacy'?'selected':''}>Pharmacy</option></select></label>
+          <label class="field"><span>Business type</span><select name="type"><option value="general" ${business.type==='general'?'selected':''}>General business</option><option value="medical" ${business.type==='medical'?'selected':''}>Medical store</option><option value="wholesale" ${business.type==='wholesale'?'selected':''}>Wholesale</option></select></label>
           <label class="field"><span>Currency</span><select name="currency">${['PKR','USD','AED','SAR','GBP','EUR'].map(c=>`<option value="${c}" ${business.currency===c?'selected':''}>${c}</option>`).join('')}</select></label>
           <div class="form-actions full"><button class="btn btn-primary" type="submit">Save settings</button></div>
         </form>
@@ -457,14 +425,6 @@ function renderSettings() {
     </div>
     <div class="notice warning section-gap">Changing the displayed currency does not convert historical amounts. Existing transaction values remain unchanged.</div>`;
 }
-function renderSimpleModule(collectionName,title,fields){
- const items=filterItems(data[collectionName]||[],fields.map(x=>x[0]));
- const rows=items.map(x=>tr([`<b>${esc(x[fields[0][0]]||title.slice(0,-1))}</b>`,...fields.slice(1,4).map(f=>esc(x[f[0]]||'—')),
- `<button class="mini-btn" data-action="edit" data-type="${collectionName.slice(0,-1)}" data-id="${x.id}">Edit</button>`]));
- return `${pageHead(title,`Manage ${title.toLowerCase()} records.`,button(`Add ${title.slice(0,-1).toLowerCase()}`,`new-${collectionName.slice(0,-1)}`,'btn btn-primary','＋'))}<section class="panel table-panel"><div class="panel-head"><div><h3>${title} register</h3><p>Saved in your account workspace</p></div><input data-search placeholder="Search ${title.toLowerCase()}…" value="${esc(searchText)}"></div>${table([fields[0][1],...fields.slice(1,4).map(f=>f[1]),'Action'],rows,`No ${title.toLowerCase()} records yet.`)}</section>`;
-}
-function renderBackup(){return `${pageHead('Backup & Sync','Cloud records sync automatically when connected.')}
-<div class="metric-grid">${metric('Cloud sync','Live','Firebase workspace','☁')}${metric('Offline mode','Ready','Local app cache on Android','◌')}</div><section class="panel"><div class="panel-head"><div><h3>Data backup</h3><p>Export a copy of your business records.</p></div></div><button class="btn btn-primary" data-action="backup-export">Export backup JSON</button><label class="field">Restore backup<input id="backupFile" type="file" accept="application/json"></label><button class="btn btn-light" data-action="backup-restore">Restore selected backup</button></section>`;}
 function renderCurrent() {
   if (!currentUser || !db) return;
   updateAlertChrome();
@@ -472,7 +432,7 @@ function renderCurrent() {
     dashboard:renderDashboard,inventory:renderInventory,sales:renderSales,
     purchases:renderPurchases,ledger:renderLedger,customers:renderCustomers,
     suppliers:renderSuppliers,expenses:renderExpenses,deliveries:renderDeliveries,
-    returns:renderReturns,reports:renderReports,settings:renderSettings,patients:()=>renderSimpleModule('patients','Patients',[['name','Patient name'],['phone','Phone'],['age','Age'],['gender','Gender']]),appointments:()=>renderSimpleModule('appointments','Appointments',[['patientName','Patient'],['appointmentDate','Date'],['appointmentTime','Time'],['doctor','Doctor']]),prescriptions:()=>renderSimpleModule('prescriptions','Prescriptions',[['patientName','Patient'],['medicine','Medicine'],['dosage','Dosage'],['duration','Duration']]),backup:renderBackup,
+    returns:renderReturns,reports:renderReports,settings:renderSettings,
   };
   const render=renderers[activePage]||renderDashboard;
   $('pageContent').innerHTML=render();
@@ -622,12 +582,6 @@ function openRecordForm(type,id=null) {
       ${field('Status','status','select',v('status','Pending review'),true,['Pending review','Approved','Rejected','Refunded'].map(x=>({value:x,label:x})))}
       ${field('Notes','notes','textarea',v('notes'))}
     </div>`;
-  } else if(type==='patient') {
-    title=id?'Edit patient':'Add patient'; content=`<div class="form-grid">${field('Patient name','name','text',v('name'),true)}${field('Phone','phone','tel',v('phone'))}${field('Age','age','text',v('age'))}${field('Gender','gender','select',v('gender','Not specified'),false,['Male','Female','Other','Not specified'].map(x=>({value:x,label:x})))}${field('Address','address','text',v('address'))}${field('Notes','notes','textarea',v('notes'))}</div>`;
-  } else if(type==='appointment') {
-    title=id?'Edit appointment':'Add appointment'; content=`<div class="form-grid">${field('Patient name','patientName','text',v('patientName'),true)}${field('Phone','phone','tel',v('phone'))}${field('Date','appointmentDate','date',v('appointmentDate',today()),true)}${field('Time','appointmentTime','time',v('appointmentTime'))}${field('Doctor','doctor','text',v('doctor'))}${field('Status','status','select',v('status','Scheduled'),true,['Scheduled','Completed','Cancelled'].map(x=>({value:x,label:x})))}${field('Notes','notes','textarea',v('notes'))}</div>`;
-  } else if(type==='prescription') {
-    title=id?'Edit prescription':'Add prescription'; content=`<div class="form-grid">${field('Patient name','patientName','text',v('patientName'),true)}${field('Medicine','medicine','text',v('medicine'),true)}${field('Dosage','dosage','text',v('dosage'))}${field('Duration','duration','text',v('duration'))}${field('Notes','notes','textarea',v('notes'))}</div>`;
   } else {
     toast('This form is not available yet.',true);
     return;
@@ -667,7 +621,7 @@ async function handleRecordSubmit(event) {
     $('dialogSave').textContent='Saving…';
 
     if(type==='product') {
-      cleanNumberFields(payload,['stock','costPrice','salePrice','reorderLevel']); payload.minStock=payload.reorderLevel;
+      cleanNumberFields(payload,['stock','costPrice','salePrice','reorderLevel']);
       if(payload.stock<0 || payload.costPrice<0 || payload.salePrice<0) throw new Error('Quantity and prices cannot be negative.');
       if(id) {
         const before = getProduct(id);
@@ -684,11 +638,6 @@ async function handleRecordSubmit(event) {
         }
       }
       await writeAudit(id?'UPDATE':'CREATE','product',id||'new',{name:payload.name});
-    }
-
-    else if(['patient','appointment','prescription'].includes(type)) {
-      const collectionName=type==='patient'?'patients':type==='appointment'?'appointments':'prescriptions';
-      await saveSimpleRecord(collectionName,id,{...payload,branchId:pmActiveBranch||'main',date:payload.date||today()});
     }
 
     else if(type==='customer') {
@@ -877,12 +826,11 @@ async function saveSettings(event) {
     await setDoc(doc(db,'users',uid()),{
       ...business,
       name:payload.name.trim(),
-      type:payload.type||'poultry_medicine',
-      businessCategory:businessCategories[payload.type] || business.businessCategory || 'Poultry Medicine',
+      type:payload.type||'general',
       currency:payload.currency||'PKR',
       updatedAt:serverTimestamp()
     },{merge:true});
-    business={...business,...payload,businessCategory:businessCategories[payload.type] || business.businessCategory};
+    business={...business,...payload};
     updateBusinessChrome();
     toast('Business settings saved.');
     renderCurrent();
@@ -1060,22 +1008,11 @@ async function deleteRecord(type,id) {
     toast(error.message||'Could not delete record.',true);
   }
 }
-function exportWorkspaceBackup(){
- const payload={format:'poultrymed-backup-v1',ownerUid:uid(),createdAt:new Date().toISOString(),business,data};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`poultrymed-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);toast('Backup exported.');
-}
-async function restoreWorkspaceBackup(){
- const file=$('backupFile')?.files?.[0];if(!file){toast('Choose a backup JSON file first.',true);return;}
- try{const backup=JSON.parse(await file.text());if(backup.format!=='poultrymed-backup-v1'||backup.ownerUid!==uid())throw new Error('This backup does not belong to the signed-in account.');
- for(const [name,rows] of Object.entries(backup.data||{})){if(!Array.isArray(rows))continue;const collectionName=name==='products'?'products':name;for(const row of rows){if(row.id){const payload={...row};delete payload.id;await setDoc(docRef(collectionName,row.id),{...payload,updatedAt:serverTimestamp()},{merge:true});}}}
- toast('Backup records merged successfully.');
- }catch(e){toast(e.message||'Could not restore backup.',true);}
-}
 function handleAction(action,buttonEl) {
   const id=buttonEl.dataset.id;
   const type=buttonEl.dataset.type;
   if(action.startsWith('new-')) {
-    const map={'new-product':'product','new-sale':'sale','new-purchase':'purchase','new-customer':'customer','new-supplier':'supplier','new-expense':'expense','new-delivery':'delivery','new-return':'return','new-patient':'patient','new-appointment':'appointment','new-prescription':'prescription'};
+    const map={'new-product':'product','new-sale':'sale','new-purchase':'purchase','new-customer':'customer','new-supplier':'supplier','new-expense':'expense','new-delivery':'delivery','new-return':'return'};
     return openRecordForm(map[action]);
   }
   if(action==='edit') return openRecordForm(type,id);
@@ -1091,8 +1028,6 @@ function handleAction(action,buttonEl) {
   if(action==='export-sales') return exportSales();
   if(action==='export-purchases') return exportPurchases();
   if(action==='export-report') return exportReport();
-  if(action==='backup-export') return exportWorkspaceBackup();
-  if(action==='backup-restore') return restoreWorkspaceBackup();
 }
 async function loginWithEmail(event) {
   event.preventDefault();
@@ -1109,7 +1044,7 @@ async function loginWithEmail(event) {
       if(!name||!businessName) throw new Error('Enter your name and business name.');
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await updateProfile(credential.user,{displayName:name});
-      await ensureBusiness(credential.user,{name:businessName,ownerName:name,type:businessType,businessCategory:businessCategories[businessType]});
+      await ensureBusiness(credential.user,{name:businessName,type:businessType});
     } else {
       await signInWithEmailAndPassword(auth,email,password);
     }
@@ -1226,8 +1161,6 @@ function handlePageClick(event) {
     navigate(pageButton.dataset.page);
     return;
   }
-  const filterButton=event.target.closest('[data-alert-filter]');
-  if(filterButton) { inventoryFilter=filterButton.dataset.alertFilter; searchText=''; navigate('inventory'); return; }
   const pageLink=event.target.closest('[data-page-link]');
   if(pageLink) {
     navigate(pageLink.dataset.pageLink);
@@ -1236,6 +1169,13 @@ function handlePageClick(event) {
   const actionButton=event.target.closest('[data-action]');
   if(actionButton) {
     handleAction(actionButton.dataset.action,actionButton);
+    return;
+  }
+  const filterButton=event.target.closest('[data-alert-filter]');
+  if(filterButton) {
+    inventoryFilter=filterButton.dataset.alertFilter;
+    searchText='';
+    navigate('inventory');
     return;
   }
   const rangeButton=event.target.closest('[data-chart-range]');
@@ -1353,12 +1293,6 @@ if($('switchMode')) {
   });
 }
 if($('forgotBtn')) $('forgotBtn').addEventListener('click',resetPassword);
-if($('androidMenuBtn')) $('androidMenuBtn').addEventListener('click',event=>{event.stopPropagation();$('androidOverflowMenu')?.classList.toggle('hidden');});
-document.addEventListener('click',event=>{if(!event.target.closest('.android-overflow-wrap')) $('androidOverflowMenu')?.classList.add('hidden');});
-['themeToggle','desktopToggle','alertsBtn'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=> $('androidOverflowMenu')?.classList.add('hidden'));});
-if($('themeToggle')) $('themeToggle').addEventListener('click',()=>{uiTheme=uiTheme==='dark'?'light':'dark';localStorage.setItem('poultrymed-theme',uiTheme);applyUiPreferences();});
-if($('desktopToggle')) $('desktopToggle').addEventListener('click',()=>{desktopSite=!desktopSite;localStorage.setItem('poultrymed-desktop',String(desktopSite));applyUiPreferences();});
-applyUiPreferences();
 if($('googleBtn')) $('googleBtn').addEventListener('click',loginWithGoogle);
 if($('recordDialog')) {
   $('recordDialog').addEventListener('click',event=>{
@@ -1423,8 +1357,6 @@ function pmAddNav(){
   entries.forEach(([page,icon,label])=>{const b=document.createElement('button');b.className='nav-link';b.dataset.page=page;b.innerHTML=`<span>${icon}</span>${label}`;nav.appendChild(b);});
   pageNames.pos='Multi-item POS';pageNames.branches='Branch Management';pageNames.team='Staff & Permissions';pageNames.accounting='Full Accounting';
 }
-// Keep the desktop/mobile navigation identical to Android; the Android-equivalent category menu already includes these modules.
-pmAddNav=function(){renderAndroidNavigation();};
 function pmBranchPicker(){const visible=[{id:'main',name:'Main Branch'},...pmBranches].filter(b=>b.active!==false && (!pmAllowedBranches||pmAllowedBranches.includes(b.id)));return `<label class="pm-branch-picker"><span>Active branch</span><select id="pmBranchSelect">${visible.map(b=>`<option value="${esc(b.id)}" ${b.id===pmActiveBranch?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`;}
 function pmRenderPOS(){
  const products=pmBranchProducts().filter(p=>num(p.stock)>0);
