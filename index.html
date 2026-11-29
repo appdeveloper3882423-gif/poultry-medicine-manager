@@ -6,8 +6,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101c35" />
-  <meta name="description" content="Poultry Medicine Manager — manage poultry medicine inventory, sales, purchases, suppliers, customers and business records." />
-  <title>Poultry Medicine Manager</title>
+  <meta name="description" content="PoultryMed Business Suite — manage poultry stock, medicines, clinic, pharmacy, sales, purchases and business records." />
+  <title>PoultryMed Business Suite</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -18,8 +18,8 @@
     <div class="auth-story">
       <div class="brand">
         <span class="brand-logo">PM</span>
-        <span>Poultry Medicine Manager
-          <small>POULTRY MEDICINE STOCK</small>
+        <span>PoultryMed Business Suite
+          <small>BUSINESS MANAGEMENT</small>
         </span>
       </div>
 
@@ -41,8 +41,8 @@
       <form id="authForm" class="auth-card">
         <div class="brand mobile-brand">
           <span class="brand-logo">PM</span>
-          <span>Poultry Medicine Manager
-            <small>POULTRY MEDICINE STOCK</small>
+          <span>PoultryMed Business Suite
+            <small>BUSINESS MANAGEMENT</small>
           </span>
         </div>
 
@@ -59,11 +59,12 @@
           <label>Business name
             <input id="businessName" placeholder="e.g. Poultry Care Medicine Store" />
           </label>
-          <label>Business type
-            <select id="businessType">
-              <option value="general">Poultry medicine store</option>
-              <option value="medical">Poultry medicine distributor</option>
-              <option value="wholesale">Poultry wholesale / distribution</option>
+          <label>Business category
+            <select id="businessType" required>
+              <option value="poultry_stock">Poultry Stock</option>
+              <option value="poultry_medicine" selected>Poultry Medicine</option>
+              <option value="clinic">Clinic</option>
+              <option value="pharmacy">Pharmacy</option>
             </select>
           </label>
         </div>
@@ -111,8 +112,8 @@
     <aside id="sidebar" class="sidebar">
       <div class="brand sidebar-brand">
         <span class="brand-logo">PM</span>
-        <span>Poultry Medicine Manager
-          <small>MEDICINE MANAGER</small>
+        <span>PoultryMed Business Suite
+          <small>BUSINESS MANAGEMENT</small>
         </span>
         <button id="closeMenu" class="icon-btn close-menu"
           aria-label="Close menu">×</button>
@@ -164,6 +165,9 @@
         <button class="nav-link" data-page="reports">
           <span>▥</span>Reports
         </button>
+        <button class="nav-link" data-page="copilot">
+          <span>✦</span>AI Business Copilot
+        </button>
         <button class="nav-link" data-page="settings">
           <span>⚙</span>Settings
         </button>
@@ -200,14 +204,13 @@
         </div>
 
         <div class="topbar-right">
-          <div class="global-search-wrap">
-            <label class="search-box" for="globalSearch">
-              <span>⌕</span>
-              <input id="globalSearch" type="search" autocomplete="off" placeholder="Search medicines…" aria-label="Search medicines" aria-controls="globalSearchResults" aria-expanded="false" />
-            </label>
-            <div id="globalSearchResults" class="global-search-results hidden" role="listbox" aria-label="Medicine search results"></div>
-          </div>
+          <label class="search-box">
+            <span>⌕</span>
+            <input id="globalSearch" placeholder="Search current records…" />
+          </label>
 
+          <button id="themeToggle" class="icon-btn utility-toggle" type="button" title="Switch theme" aria-label="Switch theme">☼</button>
+          <button id="desktopToggle" class="icon-btn utility-toggle" type="button" title="Desktop site layout" aria-label="Desktop site layout">▣</button>
           <button id="alertsBtn" class="icon-btn alert-button"
             title="View stock and expiry alerts">
             ♧<i id="alertDot" class="hidden"></i>
@@ -228,7 +231,7 @@
       <div id="pageContent" class="page-content"></div>
 
       <footer class="app-footer">
-        <span>© <span id="yearNow"></span> Poultry Medicine Manager</span>
+        <span>© <span id="yearNow"></span> PoultryMed Business Suite</span>
         <span>Business clarity, every day.</span>
         <span id="syncStatus">Connected workspace</span>
       </footer>

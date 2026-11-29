@@ -15,8 +15,12 @@ const FIREBASE_CONFIG = {
 };
 
 const configReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes('PASTE_') && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.projectId !== 'YOUR_PROJECT_ID' && FIREBASE_CONFIG.appId && !FIREBASE_CONFIG.appId.includes('PASTE_');
-let auth = null, db = null, currentUser = null, tenantUid = null, business = { name: 'Poultry Medicine Manager', type: 'general', currency: 'PKR', timezone: 'Asia/Karachi' };
+let auth = null, db = null, currentUser = null, tenantUid = null, business = { name: 'PoultryMed Business Suite', type: 'poultry_medicine', businessCategory: 'Poultry Medicine', currency: 'PKR', timezone: 'Asia/Karachi' };
+let uiTheme = localStorage.getItem('poultrymed-theme') || 'dark';
+let desktopSite = localStorage.getItem('poultrymed-desktop') === 'true';
 let unsubs = [], authMode = 'login', activePage = 'dashboard', searchText = '', toastTimer = null, chartRange = 30, inventoryFilter = 'all';
+const businessCategories = { poultry_stock:'Poultry Stock', poultry_medicine:'Poultry Medicine', clinic:'Clinic', pharmacy:'Pharmacy' };
+function applyUiPreferences(){ document.documentElement.dataset.theme=uiTheme; document.body.classList.toggle('desktop-site',desktopSite); const theme=$('themeToggle'),desk=$('desktopToggle'); if(theme){theme.textContent=uiTheme==='dark'?'☼':'☾';theme.title=uiTheme==='dark'?'Switch to light theme':'Switch to dark theme';} if(desk){desk.classList.toggle('active',desktopSite);desk.title=desktopSite?'Switch to mobile layout':'Switch to desktop site layout';} }
 const rangeLabels = {7:'1W',30:'1M',90:'3M',180:'6M',365:'1Y'};
 const data = { products: [], sales: [], purchases: [], customers: [], suppliers: [], expenses: [], deliveries: [], returns: [], ledger: [], batches: [], stockMovements: [], auditLogs: [] };
 const pageNames = { dashboard: 'Dashboard', inventory: 'Medicine Stock', sales: 'Sales & POS', purchases: 'Purchases', ledger: 'Ledger', customers: 'Customers & Khata', suppliers: 'Suppliers', expenses: 'Expenses', deliveries: 'Deliveries', returns: 'Returns', reports: 'Reports', settings: 'Settings' };
@@ -66,7 +70,9 @@ function requireConfig() { if (!configReady || !auth || !db) throw new Error('Fi
 async function ensureBusiness(user, proposed = {}) {
   requireConfig(); const ref = doc(db, 'users', user.uid); const snap = await getDoc(ref);
   if (!snap.exists()) {
-    const profile = { name: proposed.name || (user.displayName ? `${user.displayName}'s Business` : 'Poultry Medicine Manager'), type: proposed.type || 'general', currency: 'PKR', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi', ownerUid: user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    const category = proposed.businessCategory || businessCategories[proposed.type] || 'Poultry Medicine';
+    const type = proposed.type || Object.keys(businessCategories).find(k=>businessCategories[k]===category) || 'poultry_medicine';
+    const profile = { name: proposed.name || (user.displayName ? `${user.displayName}'s Business` : 'PoultryMed Business Suite'), ownerName: proposed.ownerName || user.displayName || '', type, businessCategory: category, currency: 'PKR', timezone: 'Asia/Karachi', ownerUid: user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
     await setDoc(ref, profile);
   }
 }
@@ -77,7 +83,10 @@ async function loadBusiness() {
 }
 function updateBusinessChrome() {
   $('sideBusinessName').textContent = business.name || 'Poultry Medicine Manager';
-  $('sideBusinessType').textContent = ({ general:'Retail business', medical:'Medical store', wholesale:'Wholesale business' })[business.type] || 'Business workspace';
+  const category=business.businessCategory || businessCategories[business.type] || 'Poultry Medicine';
+  $('sideBusinessType').textContent = category + ' workspace';
+  document.body.dataset.businessCategory = String(category).toLowerCase().replace(/\s+/g,'-');
+  applyUiPreferences();
 }
 function stopWatchers() { unsubs.forEach(fn => fn()); unsubs = []; }
 function normalizeLegacyRecord(name, raw, id) {
@@ -411,7 +420,7 @@ function renderSettings() {
       <section class="panel settings-card"><div class="panel-head"><div><h3>Business profile</h3><p>Information shown in your workspace</p></div></div>
         <form id="settingsForm" class="form-grid">
           <label class="field full"><span>Business name</span><input name="name" required maxlength="100" value="${esc(business.name||'')}"></label>
-          <label class="field"><span>Business type</span><select name="type"><option value="general" ${business.type==='general'?'selected':''}>General business</option><option value="medical" ${business.type==='medical'?'selected':''}>Medical store</option><option value="wholesale" ${business.type==='wholesale'?'selected':''}>Wholesale</option></select></label>
+          <label class="field"><span>Business type</span><select name="type"><option value="poultry_stock" ${business.type==='poultry_stock'?'selected':''}>Poultry Stock</option><option value="poultry_medicine" ${(!business.type||business.type==='poultry_medicine'||business.type==='general')?'selected':''}>Poultry Medicine</option><option value="clinic" ${business.type==='clinic'?'selected':''}>Clinic</option><option value="pharmacy" ${business.type==='pharmacy'?'selected':''}>Pharmacy</option></select></label>
           <label class="field"><span>Currency</span><select name="currency">${['PKR','USD','AED','SAR','GBP','EUR'].map(c=>`<option value="${c}" ${business.currency===c?'selected':''}>${c}</option>`).join('')}</select></label>
           <div class="form-actions full"><button class="btn btn-primary" type="submit">Save settings</button></div>
         </form>
@@ -826,11 +835,12 @@ async function saveSettings(event) {
     await setDoc(doc(db,'users',uid()),{
       ...business,
       name:payload.name.trim(),
-      type:payload.type||'general',
+      type:payload.type||'poultry_medicine',
+      businessCategory:businessCategories[payload.type] || business.businessCategory || 'Poultry Medicine',
       currency:payload.currency||'PKR',
       updatedAt:serverTimestamp()
     },{merge:true});
-    business={...business,...payload};
+    business={...business,...payload,businessCategory:businessCategories[payload.type] || business.businessCategory};
     updateBusinessChrome();
     toast('Business settings saved.');
     renderCurrent();
@@ -1044,7 +1054,7 @@ async function loginWithEmail(event) {
       if(!name||!businessName) throw new Error('Enter your name and business name.');
       const credential=await createUserWithEmailAndPassword(auth,email,password);
       await updateProfile(credential.user,{displayName:name});
-      await ensureBusiness(credential.user,{name:businessName,type:businessType});
+      await ensureBusiness(credential.user,{name:businessName,ownerName:name,type:businessType,businessCategory:businessCategories[businessType]});
     } else {
       await signInWithEmailAndPassword(auth,email,password);
     }
@@ -1293,6 +1303,9 @@ if($('switchMode')) {
   });
 }
 if($('forgotBtn')) $('forgotBtn').addEventListener('click',resetPassword);
+if($('themeToggle')) $('themeToggle').addEventListener('click',()=>{uiTheme=uiTheme==='dark'?'light':'dark';localStorage.setItem('poultrymed-theme',uiTheme);applyUiPreferences();});
+if($('desktopToggle')) $('desktopToggle').addEventListener('click',()=>{desktopSite=!desktopSite;localStorage.setItem('poultrymed-desktop',String(desktopSite));applyUiPreferences();});
+applyUiPreferences();
 if($('googleBtn')) $('googleBtn').addEventListener('click',loginWithGoogle);
 if($('recordDialog')) {
   $('recordDialog').addEventListener('click',event=>{
