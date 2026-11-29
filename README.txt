@@ -1,24 +1,14 @@
-PoultryMed Business Suite Website
+PoultryMed Android-matched website
 
-Files:
-- index.html
-- style.css
-- app.js
+This build follows the Android Compose app visual system: midnight/navy surfaces, category accent colors, matching compact login card, metric cards, and the same mobile bottom navigation / optional desktop sidebar behavior.
 
-Deployment:
-1. Keep all three files in the same folder/repository root.
-2. Ensure index.html links to style.css and app.js (already configured).
-3. Deploy the folder to the existing Vercel project or GitHub repository.
-4. The Firebase configuration in app.js currently points to the existing project:
-   poultry-medicine-manager-93b79
-5. Do not change Firestore collection paths; the app uses users/{uid}/{collection}.
+Files: index.html, style.css, app.js
+Firebase: existing project poultry-medicine-manager-93b79 is retained in app.js.
 
-This update adds Android-matching business category choices and profile fields,
-local light/dark theme preference, desktop-site layout toggle, and category accent
-colors while preserving the existing web modules and Firebase data paths.
+Important: Keep your existing Firebase project and Firestore rules. The website uses users/{uid}/inventory (through the products alias) and the same sales, purchases, customers, suppliers, patients, appointments, prescriptions, expenses, deliveries, returns, batches, branches, members and journal collections.
 
-Validation:
-- JavaScript syntax checked with Node.js.
-- HTML file references the provided style.css and app.js.
-- Firebase/browser runtime and live Firestore behavior still need to be tested
-  after deployment in the user's Firebase/Vercel environment.
+To test locally, serve this folder over HTTP (not file://), then open index.html. Deploy the folder to the existing Vercel project only after signing in and verifying reads/writes with a test account.
+
+Desktop Site is controlled by the square icon in the top bar. Mobile mode uses the same four-item bottom navigation as Android. Light/dark theme uses the sun/moon icon.
+
+This package has not been live-tested against your Firebase account or deployed.
